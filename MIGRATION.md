@@ -4,7 +4,7 @@
 
 > 適用範圍：**只換 Claude 帳號**，GitHub 帳號（`cjw9223233`）與 Cloudflare 帳號不變。若連 GitHub 帳號也要換，請看[附錄 B](#附錄-b連-github-帳號也要換時)。
 >
-> 前提：線上排程已改用 2026-12-02 版指令（停用 Claude Artifact、只以 GitHub 為基底）。如果線上還是 2026-11-15 版，先照 [`ops/routine-prompt.md`](ops/routine-prompt.md#4-修改指令的流程) 第 4 節把新版貼到線上、確認跑過一次成功，再開始搬家。搬家時直接用新版指令，就不必處理 Artifact。
+> 前提：線上排程已於 2026-12-02 改用新版指令（停用 Claude Artifact、只以 GitHub 為基底），所以搬家時不必處理 Artifact。搬家時一律從 `ops/routine-prompt.md` 第 3 節複製指令。
 
 ---
 

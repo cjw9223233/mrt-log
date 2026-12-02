@@ -111,7 +111,7 @@ flowchart LR
 |---|---|---|---|
 | GitHub Pages | push 到 `main` 後 GitHub 自動部署 | `main` 根目錄的所有檔案，包含 `README.md`、`ops/`、`docs/` | 會：步驟六 push 後讀線上「最後更新」時間戳（2026-12-02 實測約 30 秒內更新） |
 | Cloudflare（<https://mrt-log.cjw-9223233.workers.dev/>） | push 到 `main` 後 Cloudflare 自動建置與部署 | 只有 `index.html` | 會：同上（2026-12-02 實測約 1 分鐘內更新） |
-| Claude Artifact（已停用） | 2026-11-15 版指令的步驟七會覆蓋發布；2026-12-02 版起不再發布 | 單一頁面 | 2026-12-02 版指令貼到線上後不再檢查，頁面停在最後一次發布的版本 |
+| Claude Artifact（已停用） | 2026-11-15 版指令的步驟七會覆蓋發布；2026-12-02 版起不再發布 | 單一頁面 | 不再檢查（2026-12-02 版指令已同步到線上），頁面停在最後一次發布的版本 |
 
 要確認某個發布點是不是最新，直接開該網址看頁首的「最後更新」。
 
@@ -225,7 +225,7 @@ console.log(LOG.length+" 天 / "+LOG.reduce((n,d)=>n+d.items.length,0)+" 則；�
 
 | 任務 | 怎麼做 | 注意 |
 |---|---|---|
-| 修正某則錯字或錯誤連結 | 直接改 `index.html` 中 LOG 的對應欄位，然後 commit 並 push 到 `main` | 排程下次會從最新的 `main` 接手，手動改動會保留。（2026-12-02 版指令貼到線上之前，排程仍以 Artifact 為主要基底，手動改動可能被覆蓋） |
+| 修正某則錯字或錯誤連結 | 直接改 `index.html` 中 LOG 的對應欄位，然後 commit 並 push 到 `main` | 排程下次會從最新的 `main` 接手，手動改動會保留 |
 | 新增追蹤議題 | 在 `TRACK` 加入標籤，並確保 LOG 中已有條目使用**完全相同**的標籤 | 太多欄會讓追蹤表難讀，請移除已退燒的議題 |
 | 更新背景議題 | 編輯 `<section class="bg-note">` 內的 `<li>` | 這段不在 LOG 裡，排程會一起維護 |
 | 新增分類 | 在 `CATS` 加 key、名稱與顏色變數，並在 `:root` 與兩組深色模式區塊都補上 `--c-xxx` | 同時更新排程指令，AI 才會使用新分類 |
@@ -294,7 +294,6 @@ GitHub Pages 與 Cloudflare 互不影響，兩邊都從 `main` 取得同一份 `
 ## 8. 已知限制與後續建議
 
 - **repo 副本與線上排程可能不一致**：指令已收進 [`ops/routine-prompt.md`](ops/routine-prompt.md)，但線上排程才是實際執行的版本。若有人直接在後台修改，兩邊就會不一致，建議每月依[比對方法](ops/routine-prompt.md#5-檢查-repo-版與線上版是否一致)抽查。排程設定中另有幾個待確認事項，見該檔第 6 節。
-- **排程指令的修改版尚未同步到線上**：2026-12-02 改版的指令（停用 Artifact、只以 GitHub 為基底）已寫進 [`ops/routine-prompt.md`](ops/routine-prompt.md)，但線上排程仍是 2026-11-15 版。同步前，排程仍會讀寫 Artifact。同步流程見[該檔第 4 節](ops/routine-prompt.md#4-修改指令的流程)。
 - **WebFetch 工具讀不到網站，但 `curl` 讀得到**：WebFetch 常回 DNS 解析失敗，指令已要求改用 `curl`（2026-11-15 版起在線上生效）。2026-12-02 仍讀不到的是 `news.ltn.com.tw`（回 403）與 `newtalk.tw`（不在連線名單）。網域清單見 [`ops/routine-prompt.md` 第 6 節](ops/routine-prompt.md#6-待確認事項)。
 - **沒有 CI 驗證**：目前驗證只在排程執行時進行。Cloudflare 的建置腳本只檢查首頁有沒有 LOG 資料，不檢查格式。可以把 [6.2](#62-修改前後的驗證) 的檢查做成 GitHub Actions，或直接加進 `tools/build-site.sh`，在每次 push 時自動執行。
 - **資料與呈現耦合**：LOG 寫在 HTML 裡，對 AI 很方便，但不利於其他程式取用。若之後有分析需求，可以拆出 `data/log.json`，讓頁面用 `fetch` 載入。
