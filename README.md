@@ -4,11 +4,12 @@
 
 - **線上網址（GitHub Pages）**：<https://cjw9223233.github.io/mrt-log/>
 - **線上網址（Cloudflare）**：<https://mrt-log.cjw-9223233.workers.dev/>。每次推送到 `main` 由 Cloudflare 自動建置與部署，只公開 `index.html`（運作方式見 [6.6](#66-佈署到-cloudflare)）
-- **Claude Artifact 版**：<https://claude.ai/code/artifact/10582dca-0c98-466c-b0b1-25e995d13ee0>（第二個發布點，也是排程讀取基底的首選來源）
+- **資料來源**：repo `main` 分支的 `index.html` 是唯一的資料來源與版面範本。原本的 Claude Artifact 版自 2026-12-02 新版排程指令起停用（見 [3.4](#34-發布點對照)）
 - **更新頻率**：每日一次，約台灣時間 10:00（由 Claude Code 排程任務自動執行）
 - **收錄範圍**：最近 14 天（滑動視窗；更早的資料保存在 git 歷史中）
 - **新手導讀**：[`docs/control-room.html`](docs/control-room.html)：用「捷運路網」圖解整條自動化流程，適合不寫程式的人
 - **排程指令**：[`ops/routine-prompt.md`](ops/routine-prompt.md)：每日自動任務的完整指令、設定與修改流程
+- **換 Claude 帳號**：[`MIGRATION.md`](MIGRATION.md)：把排程與環境搬到另一個 Claude 帳號的逐步流程（GitHub 與 Cloudflare 不受影響）
 
 > 本站內容為公開輿論的摘錄，不是官方公告。營運資訊請以臺北捷運公司公告為準。
 
@@ -65,16 +66,15 @@
 ```mermaid
 flowchart LR
     R["Claude Code Routine<br/>每日約 10:00 觸發"] --> S["全新 Session<br/>（沒有前一次的記憶）"]
-    S --> B["讀取基底<br/>Artifact 版本，或以 repo 的 index.html 為備援"]
+    S --> B["讀取基底<br/>repo main 分支的 index.html"]
     B --> W["WebSearch / WebFetch<br/>新聞、PTT、Dcard、官方公告"]
     W --> L["更新 LOG 陣列<br/>新增今天、移除最舊一天"]
     L --> V["驗證<br/>Node 解析 LOG + Playwright 截圖與點擊測試"]
     V --> G["git commit + push 到 main"]
-    V --> A["覆蓋發布 Claude Artifact"]
     G --> P["GitHub Pages 自動部署"]
     G --> C["Cloudflare 自動建置與部署<br/>只發布 index.html"]
     P --> N["PushNotification<br/>有重要事件或異常時才推播"]
-    A --> N
+    C --> N
 ```
 
 ### 3.2 元件與責任
@@ -83,7 +83,7 @@ flowchart LR
 |---|---|---|---|
 | 排程任務（Routine）與任務指令 | Claude Code 後台（claude.ai/code/routines） | 定時觸發，並定義蒐集範圍、寫作規則、部署步驟 | 指令備份於 [`ops/routine-prompt.md`](ops/routine-prompt.md) |
 | `index.html` | repo 根目錄 | 呈現層與資料層合一：CSS、LOG 資料、渲染 JS 全在這一個檔案 | 是 |
-| Claude Artifact | [claude.ai/code/artifact/10582dca…](https://claude.ai/code/artifact/10582dca-0c98-466c-b0b1-25e995d13ee0) | 第二個發布點，提供免技術背景也能開的分享連結；同時是排程讀取基底的首選來源 | **否** |
+| Claude Artifact（已停用） | [claude.ai/code/artifact/10582dca…](https://claude.ai/code/artifact/10582dca-0c98-466c-b0b1-25e995d13ee0) | 2026-12-02 新版指令起不再讀寫，停在最後一次發布的版本 | **否** |
 | GitHub Pages | `cjw9223233.github.io/mrt-log` | 從 `main` 根目錄直接發布靜態網站 | 設定在 GitHub repo Settings |
 | Cloudflare（Workers 靜態資產） | `mrt-log.cjw-9223233.workers.dev`，由 Cloudflare 主控台連結本 repo 的 `main` | 每次 push 自動執行 `tools/build-site.sh` 與 `npx wrangler deploy`，只發布 `dist/` | 建置腳本與 `wrangler.jsonc` 在 repo；連結設定在 Cloudflare 主控台 |
 | `.nojekyll` | repo 根目錄 | 讓 GitHub Pages 跳過 Jekyll 處理，原樣發布檔案 | 是 |
@@ -96,21 +96,22 @@ flowchart LR
 | 決策 | 理由 | 代價 |
 |---|---|---|
 | 資料直接寫在 HTML 裡（LOG 陣列），沒有資料庫 | 零基礎設施、零費用；AI 每次只要讀寫一個檔案；git 歷史本身就是完整的版本紀錄 | 檔案會隨內容變大（目前約 125 KB）；不適合多人同時編輯 |
-| 每次執行都從檔案接手，不依賴 AI 記憶 | 排程每次都開全新 Session，狀態只能存在檔案裡 | 基底若讀錯版本，就可能覆蓋掉較新的內容 |
+| 每次執行都從檔案接手，不依賴 AI 記憶 | 排程每次都開全新 Session，狀態只能存在檔案裡 | 排程必須先對齊最新的 `main` 再動手，否則可能覆蓋掉較新的內容 |
+| 單一資料來源：只用 GitHub `main` 的 `index.html` | 手動修改與排程讀的是同一份檔案，不會互相覆蓋；git 歷史就是完整備份；換 Claude 帳號時不需要搬任何頁面 | GitHub 無法 push 時兩個公開網址都不會更新（排程會改推備用分支或傳檔並通知） |
 | 同一天重跑時「就地補充」，不新增一筆 | 維持 `date` 唯一，避免日期清單重複 | 排程邏輯必須先檢查當天資料是否已存在 |
 | 14 天滑動視窗 | 控制頁面大小與追蹤表寬度 | 舊資料只能從 git 歷史找回（見 [6.5](#65-查詢超過-14-天的歷史資料)） |
-| 三個發布點（Artifact + GitHub Pages + Cloudflare） | Artifact 方便分享；Pages 與 Cloudflare 都是自己可控的公開網站，其中 Cloudflare 只公開 `index.html`，不會連 README、`ops/`、`docs/` 一起發布 | 各發布點可能不同步，而且排程只驗證前兩個，詳見 [3.4](#34-發布點對照) 與[疑難排解](#7-疑難排解) |
+| 兩個發布點（GitHub Pages + Cloudflare），都由 push 到 `main` 觸發 | 都是自己可控的公開網站；Cloudflare 只公開 `index.html`，不會連 README、`ops/`、`docs/` 一起發布 | Cloudflare 建置失敗時兩邊會短暫不一致，詳見 [3.4](#34-發布點對照) 與[疑難排解](#7-疑難排解) |
 | 預設不推播 | 平靜的日子不打擾人 | 沒收到通知不代表有跑。要確認請看頁首的「最後更新」 |
 
 ### 3.4 發布點對照
 
-三個發布點的內容都來自同一份 LOG，但更新方式與公開範圍不同：
+兩個發布點的內容都來自 `main` 的同一份 `index.html`，但公開範圍不同：
 
 | 發布點 | 怎麼更新 | 公開了什麼 | 排程會不會檢查 |
 |---|---|---|---|
-| Claude Artifact | 排程步驟七用固定網址覆蓋發布 | 單一頁面 | 會：發布失敗會改送檔案並通知 |
-| GitHub Pages | push 到 `main` 後 GitHub 自動部署 | `main` 根目錄的所有檔案，包含 `README.md`、`ops/`、`docs/` | 會，但目前無效：步驟六要讀線上時間戳，執行環境連不上 `github.io`（見[第 8 節](#8-已知限制與後續建議)） |
-| Cloudflare（<https://mrt-log.cjw-9223233.workers.dev/>） | push 到 `main` 後 Cloudflare 自動建置與部署 | 只有 `index.html` | 2026-11-15 的指令修改版會讀線上時間戳，但要同步到線上排程後才生效，而且同樣受連線名單限制 |
+| GitHub Pages | push 到 `main` 後 GitHub 自動部署 | `main` 根目錄的所有檔案，包含 `README.md`、`ops/`、`docs/` | 會：步驟六 push 後讀線上「最後更新」時間戳（2026-12-02 實測約 30 秒內更新） |
+| Cloudflare（<https://mrt-log.cjw-9223233.workers.dev/>） | push 到 `main` 後 Cloudflare 自動建置與部署 | 只有 `index.html` | 會：同上（2026-12-02 實測約 1 分鐘內更新） |
+| Claude Artifact（已停用） | 2026-11-15 版指令的步驟七會覆蓋發布；2026-12-02 版起不再發布 | 單一頁面 | 不再檢查（2026-12-02 版指令已同步到線上），頁面停在最後一次發布的版本 |
 
 要確認某個發布點是不是最新，直接開該網址看頁首的「最後更新」。
 
@@ -128,6 +129,7 @@ mrt-log/
 ├── tools/
 │   └── build-site.sh       # Cloudflare 建置腳本：決定哪些檔案進入公開網站（輸出到 dist/）
 ├── wrangler.jsonc          # Cloudflare 部署設定：只發布 dist/，不可刪除
+├── MIGRATION.md            # 換 Claude 帳號的搬家手冊
 ├── .gitignore              # 忽略 dist/ 等建置產物
 ├── .nojekyll               # 關閉 GitHub Pages 的 Jekyll 處理
 └── README.md
@@ -223,7 +225,7 @@ console.log(LOG.length+" 天 / "+LOG.reduce((n,d)=>n+d.items.length,0)+" 則；�
 
 | 任務 | 怎麼做 | 注意 |
 |---|---|---|
-| 修正某則錯字或錯誤連結 | 直接改 `index.html` 中 LOG 的對應欄位，然後 commit 並 push | 排程下次會以**最新基底**接手。若基底取自 Artifact，手動改動可能被覆蓋，請同步請 Claude 更新 Artifact，或在排程指令中註明 |
+| 修正某則錯字或錯誤連結 | 直接改 `index.html` 中 LOG 的對應欄位，然後 commit 並 push 到 `main` | 排程下次會從最新的 `main` 接手，手動改動會保留 |
 | 新增追蹤議題 | 在 `TRACK` 加入標籤，並確保 LOG 中已有條目使用**完全相同**的標籤 | 太多欄會讓追蹤表難讀，請移除已退燒的議題 |
 | 更新背景議題 | 編輯 `<section class="bg-note">` 內的 `<li>` | 這段不在 LOG 裡，排程會一起維護 |
 | 新增分類 | 在 `CATS` 加 key、名稱與顏色變數，並在 `:root` 與兩組深色模式區塊都補上 `--c-xxx` | 同時更新排程指令，AI 才會使用新分類 |
@@ -283,7 +285,7 @@ GitHub Pages 與 Cloudflare 互不影響，兩邊都從 `main` 取得同一份 `
 | GitHub Pages 已更新，Cloudflare 版沒變 | Cloudflare 建置失敗，或排程改推到備用分支（Cloudflare 只跟 `main`） | 到 Cloudflare 主控台該專案的 Deployments 看建置紀錄；本機用 `sh tools/build-site.sh` 重現 |
 | push 被拒（main 受保護） | 分支保護規則 | 排程會改推到備用分支並通知；可調整保護規則，或把 Pages 來源切到該分支 |
 | 「repo 尚未授權」錯誤 | 排程的 GitHub 權限沒包含此 repo | 到排程設定把 `cjw9223233/mrt-log` 加入允許清單 |
-| Artifact 與 GitHub 內容不一致 | 某一邊發布失敗，或基底讀到舊版 | 以時間戳較新、內容較完整的一方為準，請 Claude 依此重新發布兩邊 |
+| 收到推播附了一個 HTML 檔 | 當天所有 push 都失敗，排程改用傳檔保住內容 | 依通知說明修好權限後，把該檔覆蓋 `index.html` 並推到 `main` |
 | 某天內容寫著官方頁面「無法讀取」 | 執行環境的對外連線代理擋下部分網域（例如 metro.taipei） | 屬於預期行為，系統會改用搜尋摘要間接取得資訊 |
 | 頁面空白 | LOG 語法錯誤（少逗號或引號），導致整段 JS 失效 | 用 [6.2](#62-修改前後的驗證) 的指令定位；或 `git revert` 回上一版 |
 
@@ -292,8 +294,7 @@ GitHub Pages 與 Cloudflare 互不影響，兩邊都從 `main` 取得同一份 `
 ## 8. 已知限制與後續建議
 
 - **repo 副本與線上排程可能不一致**：指令已收進 [`ops/routine-prompt.md`](ops/routine-prompt.md)，但線上排程才是實際執行的版本。若有人直接在後台修改，兩邊就會不一致，建議每月依[比對方法](ops/routine-prompt.md#5-檢查-repo-版與線上版是否一致)抽查。排程設定中另有幾個待確認事項，見該檔第 6 節。
-- **排程指令的修改版尚未同步到線上**：2026-11-15 改版的指令（只收有新進展的條目、連線失敗不寫進頁面、納入 Cloudflare 檢查等）已寫進 [`ops/routine-prompt.md`](ops/routine-prompt.md)，但線上排程仍是舊版。同步前，每日內容仍會出現舊議題湊數與連線失敗說明，Cloudflare 建置失敗也不會有推播。同步流程見[該檔第 4 節](ops/routine-prompt.md#4-修改指令的流程)。
-- **WebFetch 工具讀不到網站，但 `curl` 讀得到**：2026-11-14 的執行中，官方新聞稿頁、自由時報、中央社、PTT 與兩個公開網址都連不上。2026-11-15 已把這些網域加進排程環境的 Allowed domains，從 Bash 用 `curl` 實測全部回 200；但 WebFetch 仍回 DNS 解析失敗。排程指令的修改版已要求 WebFetch 失敗時改用 `curl`，在該版同步到線上之前，排程仍可能因為只用 WebFetch 而誤判為讀不到。網域清單見 [`ops/routine-prompt.md` 第 6 節](ops/routine-prompt.md#6-待確認事項)。
+- **WebFetch 工具讀不到網站，但 `curl` 讀得到**：WebFetch 常回 DNS 解析失敗，指令已要求改用 `curl`（2026-11-15 版起在線上生效）。2026-12-02 仍讀不到的是 `news.ltn.com.tw`（回 403）與 `newtalk.tw`（不在連線名單）。網域清單見 [`ops/routine-prompt.md` 第 6 節](ops/routine-prompt.md#6-待確認事項)。
 - **沒有 CI 驗證**：目前驗證只在排程執行時進行。Cloudflare 的建置腳本只檢查首頁有沒有 LOG 資料，不檢查格式。可以把 [6.2](#62-修改前後的驗證) 的檢查做成 GitHub Actions，或直接加進 `tools/build-site.sh`，在每次 push 時自動執行。
 - **資料與呈現耦合**：LOG 寫在 HTML 裡，對 AI 很方便，但不利於其他程式取用。若之後有分析需求，可以拆出 `data/log.json`，讓頁面用 `fetch` 載入。
 - **背景議題與時間戳是手寫的**：它們不在 LOG 裡，容易忘記更新。
