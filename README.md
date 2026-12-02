@@ -9,6 +9,7 @@
 - **收錄範圍**：最近 14 天（滑動視窗；更早的資料保存在 git 歷史中）
 - **新手導讀**：[`docs/control-room.html`](docs/control-room.html)：用「捷運路網」圖解整條自動化流程，適合不寫程式的人
 - **排程指令**：[`ops/routine-prompt.md`](ops/routine-prompt.md)：每日自動任務的完整指令、設定與修改流程
+- **換 Claude 帳號**：[`MIGRATION.md`](MIGRATION.md)：把排程、環境、Artifact 搬到另一個 Claude 帳號的逐步流程（GitHub 與 Cloudflare 不受影響）
 
 > 本站內容為公開輿論的摘錄，不是官方公告。營運資訊請以臺北捷運公司公告為準。
 
@@ -128,6 +129,7 @@ mrt-log/
 ├── tools/
 │   └── build-site.sh       # Cloudflare 建置腳本：決定哪些檔案進入公開網站（輸出到 dist/）
 ├── wrangler.jsonc          # Cloudflare 部署設定：只發布 dist/，不可刪除
+├── MIGRATION.md            # 換 Claude 帳號的搬家手冊
 ├── .gitignore              # 忽略 dist/ 等建置產物
 ├── .nojekyll               # 關閉 GitHub Pages 的 Jekyll 處理
 └── README.md

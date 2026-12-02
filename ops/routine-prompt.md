@@ -11,7 +11,9 @@
 
 ## 1. 排程設定
 
-快照時間：2026-10-05（線上排程 `updated_at`：2026-09-21，建立後未曾修改）
+快照時間：2026-10-05（線上排程 `updated_at`：2026-09-21）。2026-12-02 補註：第 3 節原文已在線上生效（見該節同步狀態），本表其餘欄位未重新核對。
+
+> **換 Claude 帳號時**：本表的 Routine ID、執行環境 ID、Artifact 網址都綁在目前的 Claude 帳號上，搬家後會改變。完整流程見 [`MIGRATION.md`](../MIGRATION.md)。
 
 | 項目 | 值 |
 |---|---|
@@ -56,7 +58,7 @@
 
 請勿在這裡做排版或修正錯字。要修改，請照第 4 節的流程進行。
 
-> ⚠️ **同步狀態：尚未同步到線上。** 下方是 2026-11-15 的修改版，線上排程仍在執行 2026-09-21 的舊版。要讓它生效，請照[第 4 節](#4-修改指令的流程)步驟 3 把整段貼到線上，完成後把這段提示改成「已於 YYYY-MM-DD 同步」，並在第 7 節補一筆。舊版原文可用 `git show c896843:ops/routine-prompt.md` 取得。
+> ✅ **同步狀態：已在線上生效。** 2026-12-02 的排程執行收到的指令，與下方 2026-11-15 修改版逐段比對內容相同（含 curl 備援、Cloudflare 檢查等改版內容）。實際同步日期不詳。若要逐字確認，請用[第 5 節](#5-檢查-repo-版與線上版是否一致)的方法。舊版原文可用 `git show c896843:ops/routine-prompt.md` 取得。
 
 <!-- PROMPT:START -->
 ````text
@@ -201,9 +203,9 @@ EOF
 | 產出分支 | 排程設定的產出分支是 `claude/brave-johnson`，但指令要求推送 `main`。2026-11-14 的執行中，session 的工作分支實際是 `claude/brave-johnson-zm1fv8`，結束前的檢查要求把提交也推到這條分支，所以同一個提交會同時出現在 `main` 與工作分支 | repo 會多出內容與 `main` 重複的 `claude/…` 分支，造成混淆 | 確認這些分支是否需要保留；不需要就定期刪除，或從排程設定中移除產出分支 |
 | 基底優先順序 | 步驟 1-A 以 Artifact 為主要基底，GitHub 只是備援 | 只在 GitHub 手動修改 `index.html` 的話，下次排程可能用 Artifact 舊版蓋掉 | 人工修改 GitHub 後，請 Claude 依新版 `index.html` 覆蓋發布 Artifact，讓兩邊一致 |
 
-| Cloudflare 的檢查要等同步後才生效 | 2026-11-15 的修改版已把 Cloudflare 納入固定產出目標、步驟六的時間戳檢查與步驟八的通知，但線上排程還是舊版 | 同步前，Cloudflare 建置失敗不會被發現，也不會推播 | 照第 4 節把修改版同步到線上；並把 `mrt-log.cjw-9223233.workers.dev` 加入環境的連線名單，否則檢查只會回報「未能複核」 |
+| Cloudflare 的檢查 | **已解決（2026-12-02 確認）**：修改版已在線上生效。2026-12-02 執行時，push 後約 1 分鐘內用 `curl` 讀到兩個公開網址的「最後更新」都已是當天 | 無 | 無 |
 | 備用分支不會更新 Cloudflare | 步驟六在 `main` 被拒時改推 `claude/pages`，Cloudflare 只跟 `main`。修改版會在通知中提醒這一點 | 發生時 GitHub Pages 可切換分支補救，Cloudflare 版會停在舊內容 | 發生時把提交合併回 `main`，或到 Cloudflare 主控台暫時改部署分支 |
-| 對外連線名單 | 2026-11-14 執行時，下列網域因不在環境的連線名單而無法解析：`www.metro.taipei`、`news.ltn.com.tw`、`www.cna.com.tw`、`www.pttweb.cc`、`www.ftnn.com.tw`、`n.yam.com`、`cjw9223233.github.io`、`mrt-log.cjw-9223233.workers.dev`。**2026-11-15 已加入環境的 Allowed domains 並驗證**：從 Bash 用 `curl` 八個網域都回 200，兩個公開頁讀得到且「最後更新」與 repo 一致。但 **WebFetch 工具在同一個 session 裡仍回 `getaddrinfo ENOTFOUND`**，推測它不走環境的連線名單，因此修改版指令要求 WebFetch 失敗時改用 `curl` | 設定問題已解決。剩下的風險是排程若只用 WebFetch，仍會誤判為讀不到 | 修改版指令（尚未同步到線上）已寫入 curl 備援；同步後下一次排程執行時，確認通知與頁面沒有「讀不到」的說明 |
+| 對外連線名單 | 2026-11-14 執行時，下列網域因不在環境的連線名單而無法解析：`www.metro.taipei`、`news.ltn.com.tw`、`www.cna.com.tw`、`www.pttweb.cc`、`www.ftnn.com.tw`、`n.yam.com`、`cjw9223233.github.io`、`mrt-log.cjw-9223233.workers.dev`。**2026-11-15 已加入環境的 Allowed domains 並驗證**：從 Bash 用 `curl` 八個網域都回 200，兩個公開頁讀得到且「最後更新」與 repo 一致。但 **WebFetch 工具在同一個 session 裡仍回 `getaddrinfo ENOTFOUND`**，推測它不走環境的連線名單，因此修改版指令要求 WebFetch 失敗時改用 `curl` | 設定問題已解決，curl 備援已在線上生效。2026-12-02 執行時，官方兩頁、中央社、PTT、兩個公開網址都用 `curl` 讀到；仍讀不到的是 `news.ltn.com.tw`（回 403）與 `newtalk.tw`（不在名單內，代理拒絕連線） | 考慮把 `newtalk.tw` 加入 Allowed domains；`news.ltn.com.tw` 的 403 依指令不繞過，改用搜尋結果 |
 
 ---
 
@@ -218,3 +220,4 @@ EOF
 | 2026-11-15 | 指令原文再改（仍未同步到線上）：新增「WebFetch 失敗時改用 `curl`」的讀取順序與禁止偽裝 User-Agent 的限制，步驟六的時間戳確認同步改用同一方法。原因：環境連線名單設定完成後實測，`curl` 八個網域都通，WebFetch 仍 DNS 解析失敗 |
 | 2026-11-15 | 頁面配色改為四色色盤（`--lc-1`～`--lc-4`，定義在 `index.html` 與 Artifact 的 `<style>` 開頭），淺色與深色模式的語意色都由這四色延伸；紅色（爭議、安全與治安）因語意需要保留，但調成較低彩度。**與指令原文無關，不需同步到線上排程**；排程只改資料，會沿用基底的配色 |
 | 2026-11-15 | 第 1、2 節補上發布點 C 與其網址；第 6 節新增 Cloudflare、備用分支、對外連線名單三項待確認事項，並更新產出分支的觀察 |
+| 2026-12-02 | 文件更新（指令原文未修改）：第 3 節同步狀態改為「已在線上生效」；第 6 節 Cloudflare 檢查標為已解決、更新對外連線名單觀察；第 1 節加上換帳號提示，新增根目錄 `MIGRATION.md`（換 Claude 帳號搬家手冊） |
