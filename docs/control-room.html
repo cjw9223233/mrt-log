@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="給新手 PM 的說明文件：北捷輿情日誌從蒐集資料、寫入頁面到多點部署（Artifact、GitHub Pages、Cloudflare）與通知的完整自動化流程與關鍵名詞解釋。">
+<meta name="description" content="給新手 PM 的說明文件：北捷輿情日誌從蒐集資料、寫入頁面到雙點部署（GitHub Pages、Cloudflare）與通知的完整自動化流程與關鍵名詞解釋。">
 <title>日誌自動化控制室</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -216,8 +216,9 @@ footer.foot{
 <section>
   <div class="tldr">
     <div class="k">30 秒版本</div>
-    <p>這是一個「每天自動醒來一次」的 AI 任務。它醒來後會：讀取昨天寫好的資料 → 上網找今天跟台北捷運有關的新聞與討論 → 把新資料寫進一份 JSON 清單 → 用同一份清單組出兩個網頁 → 用真的瀏覽器截圖檢查版面沒壞 → 同時發布到「Claude Artifact」和「GitHub Pages」兩個地方（推上 GitHub 之後，Cloudflare 也會自動更新一份）→ 傳一則通知告訴你今天發生了什麼。</p>
-    <p>你不需要碰任何程式碼。你需要知道的只是：<b>「排程」決定什麼時候跑</b>、<b>「Artifact」和「GitHub」是兩個不同的家，但住的是同一份內容</b>、<b>「LOG 陣列」是這整個系統唯一的資料庫</b>。</p>
+    <p>這是一個「每天自動醒來一次」的 AI 任務。它醒來後會：讀取昨天寫好的資料 → 上網找今天跟台北捷運有關的新聞與討論 → 把新資料寫進一份 JSON 清單 → 用真的瀏覽器截圖檢查版面沒壞 → 推上 GitHub，GitHub Pages 與 Cloudflare 兩個公開網站就會自動更新 → 需要時傳一則通知告訴你今天發生了什麼。</p>
+    <p><b>2026-12-02 起的調整：</b>原本還會同步一份到「Claude Artifact」，新版排程指令已停用它，改成只以 GitHub 上的 <code>index.html</code> 為唯一來源（貼到線上排程後生效）。下面幾站若提到 Artifact，是舊流程的紀錄。</p>
+    <p>你不需要碰任何程式碼。你需要知道的只是：<b>「排程」決定什麼時候跑</b>、<b>GitHub 上的 <code>index.html</code> 是唯一的家，兩個公開網址都從它長出來</b>、<b>「LOG 陣列」是這整個系統唯一的資料庫</b>。</p>
   </div>
 </section>
 
@@ -227,18 +228,15 @@ footer.foot{
 <pre class="mermaid">
 flowchart TD
     ROUTINE["Routine 排程<br/>設定好的時間一到就觸發"] --> SESSION["啟動一個全新的 Session<br/>沒有昨天的記憶，只靠檔案接手"]
-    SESSION --> READ["讀取現有資料<br/>Artifact 版本 或 GitHub 版本"]
+    SESSION --> READ["讀取現有資料<br/>GitHub main 分支的 index.html"]
     READ --> SEARCH["WebSearch / WebFetch<br/>上網蒐集新聞、PTT、官方公告"]
     SEARCH --> WRITE["把新資料寫進 LOG 陣列<br/>純 JSON，沒有資料庫"]
-    WRITE --> BUILD["組出兩份 HTML<br/>Artifact 版 + GitHub 版"]
-    BUILD --> TEST["Playwright 開瀏覽器<br/>截圖驗證版面沒跑掉"]
+    WRITE --> TEST["Playwright 開瀏覽器<br/>截圖驗證版面沒跑掉"]
     TEST --> GH["git push 到 GitHub"]
-    TEST --> ART["發布回 Artifact"]
     GH --> PAGES["GitHub Pages<br/>自動把 repo 變成公開網站"]
     GH --> CF["Cloudflare<br/>自動建置，只發布 index.html"]
-    ART --> LINK["claude.ai 上的分享連結"]
     PAGES --> NOTIFY["PushNotification<br/>把重點推播給你"]
-    LINK --> NOTIFY
+    CF --> NOTIFY
 </pre>
   </div>
 </section>
@@ -310,12 +308,12 @@ flowchart TD
         <p>GitHub 提供的免費服務：只要 repo 裡有一個 <code>index.html</code>，它就會自動把整個 repo 變成一個公開網站，網址通常長得像 <code>帳號.github.io/repo名稱</code>。</p>
       </div>
       <div class="term">
-        <div class="t-name"><b>Cloudflare</b><span>第三個發布點</span></div>
+        <div class="t-name"><b>Cloudflare</b><span>第二個發布點</span></div>
         <p>另一家提供網站託管的服務。它盯著 repo 的 <code>main</code> 分支，一有新的 push 就自動跑兩步：先用建置腳本挑出要公開的檔案放進 <code>dist/</code>，再把 <code>dist/</code> 上傳成網站。和 GitHub Pages 的差別是：這裡只公開 <code>index.html</code>，repo 裡的其他文件不會跟著上線。網址是 <code>mrt-log.cjw-9223233.workers.dev</code>。</p>
       </div>
       <div class="term">
-        <div class="t-name"><b>Artifact</b><span>Claude 的頁面</span></div>
-        <p>Claude 這邊自己的「快速發布網頁」功能，跟 GitHub 無關，發布後會拿到一個 <code>claude.ai</code> 開頭的連結，可以直接分享給任何人開啟，不需要懂技術。</p>
+        <div class="t-name"><b>Artifact</b><span>已停用</span></div>
+        <p>Claude 這邊自己的「快速發布網頁」功能，發布後會拿到一個 <code>claude.ai</code> 開頭的連結。本專案原本每天同步一份過去，2026-12-02 起的新版指令已停用：它綁在單一 Claude 帳號上、換帳號無法轉移，而且兩份來源會讓手動修改被蓋掉。舊連結會停在最後一次發布的版本。</p>
       </div>
       <div class="term">
         <div class="t-name"><b>MCP / Connector</b><span>外部接線</span></div>
@@ -346,8 +344,8 @@ flowchart TD
     <div class="stop" style="--dot:var(--l-red)">
       <div class="stop-card">
         <div class="sh"><span class="badge">STOP 1</span><h3>讀基底：先找「昨天寫到哪」</h3></div>
-        <p>Session 一啟動，第一件事不是找新聞，而是先把「昨天最後長什麼樣子」讀進來——優先讀 Claude Artifact 那份，讀不到才改讀 GitHub 上的 <code>index.html</code> 當備援。兩邊都讀得到時，會比對哪邊資料比較新、比較完整。</p>
-        <div class="ex"><b>今天實際情況：</b>Artifact 讀取成功，且發現裡面已經有「今天」這一天的資料——代表這是同一天內的第二次執行，於是切換成「補資料」模式，而不是「新增一天」。</div>
+        <p>Session 一啟動，第一件事不是找新聞，而是先把「昨天最後長什麼樣子」讀進來：先把 GitHub 的 <code>main</code> 對齊到最新，再直接讀 <code>index.html</code>。只有這一份來源，不需要比對誰比較新。</p>
+        <div class="ex"><b>2026-09-21 實際情況（當時以 Artifact 為主要來源）：</b>Artifact 讀取成功，且發現裡面已經有「今天」這一天的資料——代表這是同一天內的第二次執行，於是切換成「補資料」模式，而不是「新增一天」。</div>
       </div>
     </div>
 
@@ -369,9 +367,9 @@ flowchart TD
 
     <div class="stop" style="--dot:var(--l-green)">
       <div class="stop-card">
-        <div class="sh"><span class="badge">STOP 4</span><h3>組頁：一份資料、兩種外殼</h3></div>
-        <p>同一段 LOG 資料，會被包成兩個不同的檔案：一個保留 Artifact 平台加的外框，另一個組成完全獨立、可以放在任何網站的標準 HTML 檔（給 GitHub Pages 用）。版面的 CSS、排版邏輯完全不動，這一步只換「外殼」，不碰設計。</p>
-        <div class="ex"><b>今天實際情況：</b>用 <code>sed</code> 把原始檔案從 <code>&lt;title&gt;</code> 到 <code>&lt;/script&gt;</code> 這一段抽出來，前後補上標準網頁該有的 <code>&lt;!doctype&gt;</code>、<code>&lt;head&gt;</code>、<code>&lt;body&gt;</code>，變成獨立的 <code>index.html</code>。</div>
+        <div class="sh"><span class="badge">STOP 4</span><h3>組頁：直接在原檔上改</h3></div>
+        <p>新流程直接在 <code>index.html</code> 上就地修改資料，版面的 CSS、排版邏輯完全不動，也不再需要換外殼。舊流程要把同一段資料包成兩個檔案（Artifact 版與 GitHub 版），這一步已經省掉。</p>
+        <div class="ex"><b>2026-09-21 實際情況（舊流程）：</b>用 <code>sed</code> 把原始檔案從 <code>&lt;title&gt;</code> 到 <code>&lt;/script&gt;</code> 這一段抽出來，前後補上標準網頁該有的 <code>&lt;!doctype&gt;</code>、<code>&lt;head&gt;</code>、<code>&lt;body&gt;</code>，變成獨立的 <code>index.html</code>。</div>
       </div>
     </div>
 
@@ -385,17 +383,17 @@ flowchart TD
 
     <div class="stop" style="--dot:var(--accent)">
       <div class="stop-card">
-        <div class="sh"><span class="badge">STOP 6</span><h3>上線：同時部署到兩個家</h3></div>
-        <p>驗證過關後，兩邊幾乎同時發布：GitHub 那邊用 <code>git commit</code> + <code>git push</code> 把新的 <code>index.html</code> 送上 <code>main</code> 分支，觸發 GitHub Pages 自動重新部署公開網站；Artifact 那邊則用同一個網址「覆蓋更新」，版本號自動往上加一，舊網址不會變。</p>
-        <p><b>2026-11-14 起多了第三個家：</b>Cloudflare 也連上了這個 repo。AI 不需要多做任何事，<code>git push</code> 到 <code>main</code> 的那一刻，Cloudflare 會自己建置並更新它那一份。2026-11-15 改版的排程指令會在 push 之後回頭看 Cloudflare 那一份的「最後更新」時間；這份指令同步到線上排程之前，AI 不會檢查它。</p>
-        <div class="ex"><b>今天實際情況：</b>這是這個 repo 第一次真的有 <code>index.html</code> 被推上去（之前只有一份 README）。Artifact 端則是已經第 31 個版本，代表這條線已經穩定跑了一個多月。</div>
+        <div class="sh"><span class="badge">STOP 6</span><h3>上線：一次 push，兩個網站一起更新</h3></div>
+        <p>驗證過關後，用 <code>git commit</code> + <code>git push</code> 把新的 <code>index.html</code> 送上 <code>main</code> 分支。GitHub Pages 和 Cloudflare 都盯著 <code>main</code>，會各自自動重新部署，AI 不需要多做任何事。push 後約一分鐘，AI 會回頭讀兩個網址的「最後更新」時間，確認真的更新了（2026-12-02 實測：GitHub Pages 約 30 秒、Cloudflare 約 1 分鐘）。</p>
+        <p>萬一 push 失敗：先改推備用分支並通知你；連備用分支都推不上去，就把當天的 HTML 檔直接傳給你，內容不會遺失。</p>
+        <div class="ex"><b>2026-09-21 實際情況（當時還會同步 Artifact）：</b>這是這個 repo 第一次真的有 <code>index.html</code> 被推上去（之前只有一份 README）。Artifact 端則是已經第 31 個版本，代表這條線已經穩定跑了一個多月。</div>
       </div>
     </div>
 
     <div class="stop" style="--dot:var(--amber)">
       <div class="stop-card">
         <div class="sh"><span class="badge">STOP 7</span><h3>回報：只在值得的時候打擾你</h3></div>
-        <p>最後一步是決定「要不要通知你」。系統被設計成預設安靜：如果今天沒有新東西、兩邊都部署成功，可以選擇不發通知，避免每天洗版一則「一切正常」。只有出現新的重要事件、或部署過程有異常需要你知道時，才會真的推播。</p>
+        <p>最後一步是決定「要不要通知你」。系統被設計成預設安靜：如果今天沒有新東西、部署也成功，可以選擇不發通知，避免每天洗版一則「一切正常」。只有出現新的重要事件、或部署過程有異常需要你知道時，才會真的推播。</p>
         <div class="ex"><b>今天實際情況：</b>因為是「repo 第一次真正上線」這種一次性的里程碑，判斷值得讓你知道，所以還是發了一則通知，並附上兩個連結。</div>
       </div>
     </div>
@@ -407,8 +405,8 @@ flowchart TD
   <div class="sec-head"><span class="sec-no">04</span><h2>為什麼要這樣設計？</h2></div>
 
   <div class="qa">
-    <div class="q">為什麼要同時發布到 Artifact 和 GitHub 兩個地方，不是重複做工嗎？</div>
-    <div class="a">兩者服務的對象不同。Artifact 連結誰都能打開、不需要懂技術，適合快速分享；GitHub Pages 則是「真正屬於你、掛在你自己網域下」的公開網站，之後要接自訂網域、串其他自動化都比較有彈性。用同一份 LOG 資料組出兩個外殼，維護成本幾乎沒有增加。</div>
+    <div class="q">原本還會發布到 Claude Artifact，為什麼停用了？</div>
+    <div class="a">三個原因。第一，讀者實際看的是 GitHub Pages 與 Cloudflare，Artifact 不在更新的必經路徑上，拿掉它不會讓網站變慢。第二，兩份來源要每天比對合併，有人手動改了 GitHub 的檔案，隔天可能被 Artifact 的舊版蓋掉；只留 GitHub 一份就沒有這個問題，git 歷史也比 Artifact 保存得更完整。第三，Artifact 綁在單一 Claude 帳號上，換帳號時無法轉移；GitHub 與 Cloudflare 屬於你自己的帳號，換 Claude 帳號完全不受影響。</div>
   </div>
 
   <div class="qa">
@@ -439,9 +437,9 @@ flowchart TD
       <thead><tr><th>症狀</th><th>最可能的原因</th><th>系統怎麼自己處理</th></tr></thead>
       <tbody>
         <tr><td>git push 被拒絕</td><td>repo 對 <code>main</code> 分支設了保護規則，不接受直接推送</td><td>改推到一條備用分支，並在通知裡請你去 GitHub Pages 設定把來源分支切過去</td></tr>
-        <tr><td>Artifact 發布失敗</td><td>這次的基底資料來自 GitHub 備援版本，系統認定「還沒讀過最新的 Artifact 版本」，為了避免覆蓋掉別人剛改的內容而擋下</td><td>因為已經先確認 GitHub 版才是最新、最正確的版本，會用「強制覆蓋」參數完成發布</td></tr>
+        <tr><td>連備用分支都推不上去</td><td>GitHub 授權失效，或 repo 不在排程的允許名單裡</td><td>把當天的 HTML 檔直接傳給你，並在通知裡說明原因與修法；修好後把檔案放回 repo 即可</td></tr>
         <tr><td>出現「repo 尚未授權」錯誤</td><td>這個 Routine 目前只被允許操作特定幾個 repo，這次要處理的 repo 不在名單裡</td><td>不會嘗試繞過權限限制，只會照常做完其他能做的事，並在通知裡請你去後台把這個 repo 加進允許名單</td></tr>
-        <tr><td>GitHub Pages 更新了，Cloudflare 那一份沒變</td><td>Cloudflare 的建置失敗，或這次 AI 是推到備用分支（Cloudflare 只跟 <code>main</code>）</td><td>指令改版同步到線上後，AI 會在通知裡註記時間戳沒更新；在那之前不會通知。原因要到 Cloudflare 主控台該專案的 Deployments 看建置紀錄</td></tr>
+        <tr><td>GitHub Pages 更新了，Cloudflare 那一份沒變</td><td>Cloudflare 的建置失敗，或這次 AI 是推到備用分支（Cloudflare 只跟 <code>main</code>）</td><td>AI 會在 push 後回頭檢查，10 分鐘內仍沒更新就在通知裡註記。原因要到 Cloudflare 主控台該專案的 Deployments 看建置紀錄</td></tr>
         <tr><td>公開網站看起來還沒更新</td><td>GitHub Pages 從收到新檔案到全球生效，本來就有幾分鐘的快取延遲</td><td>會嘗試重新讀取確認，讀不到不會直接判定失敗，只會在通知裡註記「可能還在生效中」</td></tr>
       </tbody>
     </table>
@@ -458,8 +456,8 @@ flowchart TD
     </div>
     <div class="step">
       <div class="n">02</div>
-      <h4>資料只有一份，別自己手改</h4>
-      <p>LOG 陣列是唯一真相來源。如果你想調整內容或修正錯字，最安全的做法是請 AI 依照同樣的格式規則去改，而不是直接在網頁上手動編輯，避免下次自動更新時把你的修改蓋掉。</p>
+      <h4>資料只有一份，在 GitHub 上</h4>
+      <p>GitHub 上 <code>index.html</code> 裡的 LOG 陣列是唯一真相來源。想調整內容或修正錯字，請 AI 依照同樣的格式規則去改並推上 <code>main</code>；新版指令每次都從最新的 <code>main</code> 接手，你的修改不會被蓋掉。</p>
     </div>
     <div class="step">
       <div class="n">03</div>
@@ -470,7 +468,7 @@ flowchart TD
 </section>
 
 <footer class="foot">
-  本文件為內部教學說明，整理自 2026-09-21 該日任務的實際執行紀錄；2026-11-15 補上 Cloudflare 部署的說明。若日後系統設計調整（例如新增資料來源、改變部署流程），建議同步更新本文件，避免與實際運作脫節。
+  本文件為內部教學說明，整理自 2026-09-21 該日任務的實際執行紀錄；2026-11-15 補上 Cloudflare 部署的說明；2026-12-02 改為停用 Artifact、只以 GitHub 為唯一來源。若日後系統設計調整（例如新增資料來源、改變部署流程），建議同步更新本文件，避免與實際運作脫節。
 </footer>
 
 </div>
